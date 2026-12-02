@@ -23,6 +23,9 @@ function checkTOC(bool $condition, string $reason): void {
 }
 checkTOC(str_contains($doc, 'TOC \o "1-2" \h \z \u'), 'Missing native TOC field');
 checkTOC(str_contains($settings, '<w:updateFields w:val="true"/>'), 'Missing automatic update flag');
+checkTOC(substr_count($doc, '<w:fldChar w:fldCharType="begin" w:dirty="true"/>') >= 23, 'Page fields must request update');
+checkTOC(str_contains($doc, 'autorize a atualização dos campos'), 'User-facing refresh instruction absent');
+checkTOC(!class_exists('GlpiPlugin\\G4freportsana\\Ana\\TocPaginator', false), 'External renderer must not be invoked');
 checkTOC(substr_count($doc, '<w:bookmarkStart') === 22, 'Wrong bookmark count');
 checkTOC(substr_count($doc, ' PAGEREF G4F_ANA_TOC_') === 22, 'Missing page references');
 checkTOC(substr_count($doc, '<w:pageBreakBefore') >= 3, 'Cover, TOC and IPS sections not separated');
