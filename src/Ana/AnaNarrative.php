@@ -10,7 +10,19 @@ final class AnaNarrative
 {
     private static function month(array $s): string
     {
-        return (string)($s['period']['label'] ?? $s['period']['month'] ?? 'competência selecionada');
+        // Prefer the canonical YYYY-MM competence code because its label can
+        // arrive as "2026-11". The code is only used for presentation here.
+        $month = (string)($s['period']['month'] ?? '');
+        $names = [1 => 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+            'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+        if (preg_match('/^(\\d{4})-(0[1-9]|1[0-2])$/D', $month, $parts)) {
+            return $names[(int)$parts[2]] . ' de ' . $parts[1];
+        }
+        $label = trim((string)($s['period']['label'] ?? ''));
+        if (preg_match('/^(\\d{4})-(0[1-9]|1[0-2])$/D', $label, $parts)) {
+            return $names[(int)$parts[2]] . ' de ' . $parts[1];
+        }
+        return $label !== '' ? $label : ($month !== '' ? $month : 'competência selecionada');
     }
 
     private static function count($value): string
