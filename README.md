@@ -1,6 +1,17 @@
-# Relatórios G4F ANA 2.0.11
+# Relatórios G4F ANA 2.0.12
 
 Fork independente do G4F Reports 1.8.19 para o Contrato ANA 006/2025, compatível com GLPI 11 e 12, com revisão direcionada ao GLPI 12.0.1. O diretório, as classes, as configurações e os rascunhos são próprios do plugin `g4freportsana`. A instalação original `g4freports` permanece independente.
+
+## Texto contratual do Word — v2.0.12
+
+O relatório Word volta a apresentar os parágrafos explicativos dos capítulos 1 a 7,
+conforme o PDF do relatório ANA de outubro/2026 fornecido como referência.
+A introdução do Contrato nº 006/2025 inclui objeto, modelo de pagamento e Edital
+05/ANA/2025. Os comentários de IPS1 a IPS10 utilizam dados reais de cada
+competência e alertam quando não há evidências suficientes. Textos específicos
+de justificativa, ausência de RDMs, glosas, aprovação e SIEM não são copiados de
+outubro para outros meses sem registros correspondentes. A estrutura mantém o
+gráfico de prioridades e o cálculo de 70%, bem como o sumário nativo do Word.
 
 ## Atualização para 2.0.9
 
