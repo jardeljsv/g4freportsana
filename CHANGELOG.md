@@ -1,3 +1,10 @@
+## 2.0.10 — 2026-12-02
+
+- Preenche os números de página do sumário do Word na exportação quando LibreOffice, python3-uno e proc_open estiverem disponíveis no servidor.
+- Uma cópia temporária é paginada localmente pelo LibreOffice; o DOCX original é preservado e recebe apenas os números em cache dos campos PAGEREF.
+- Mantém sumário nativo atualizável pelo Word, capa ANA, gráficos, cálculos contratuais, conexões e demais melhorias da versão 2.0.9.
+- Sem o renderizador opcional, o DOCX continua sendo exportado normalmente, com campos do sumário atualizáveis pelo Word; falhas são registradas no log PHP.
+
 ## 2.0.9 — 2026-12-02
 
 - Capa Word com logo ANA centralizado, extraído da imagem de referência fornecida, preservando o papel timbrado G4F.
