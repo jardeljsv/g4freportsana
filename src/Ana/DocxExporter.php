@@ -9,6 +9,7 @@ final class DocxExporter
 
     private WordChart $charts;
     private array $tocEntries = [];
+    private bool $hasAnaLogo = false;
 
     public function filename(array $snapshot): string
     {
@@ -27,6 +28,21 @@ final class DocxExporter
             throw new \RuntimeException('O modelo G4F não contém os componentes necessários.');
         }
         $this->charts = new WordChart();
+        // Logo source supplied with the ANA cover reference and embedded in
+        // every export, without remote requests or image-processing libraries.
+        $logoFile = dirname(__DIR__, 2) . '/resources/images/ana_logo.jpg';
+        $this->hasAnaLogo = is_file($logoFile) && is_readable($logoFile);
+        if ($this->hasAnaLogo) {
+            $files['word/media/ana_logo.jpg'] = (string)file_get_contents($logoFile);
+            $files['word/_rels/document.xml.rels'] = str_replace('</Relationships>',
+                '<Relationship Id="rIdANALogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/ana_logo.jpg"/></Relationships>',
+                $files['word/_rels/document.xml.rels']);
+            if (strpos($files['[Content_Types].xml'], 'Extension="jpg"') === false) {
+                $files['[Content_Types].xml'] = str_replace('</Types>',
+                    '<Default Extension="jpg" ContentType="image/jpeg"/></Types>',
+                    $files['[Content_Types].xml']);
+            }
+        }
         $files['word/document.xml'] = $this->document($snapshot);
         $this->charts->attach($files);
         $files['word/styles.xml'] = $this->styles();
@@ -49,8 +65,13 @@ final class DocxExporter
         $narrative = OfficePackage::narrativeTexts($s);
         $figures = ChartData::build($s);
         $title = $narrative['report_title'] ?: 'Relatório mensal gerencial ANA';
-        $body = $this->p('Agência Nacional de Águas e Saneamento Básico', '', false, 24, 'center');
-        $body .= '<w:p><w:pPr><w:spacing w:before="2400" w:after="320"/></w:pPr></w:p>';
+        $body = '<w:p><w:pPr><w:spacing w:after="800"/></w:pPr></w:p>';
+        if ($this->hasAnaLogo) {
+            $body .= $this->anaCoverLogo();
+        } else {
+            $body .= $this->p('ANA — AGÊNCIA NACIONAL DE ÁGUAS E SANEAMENTO BÁSICO', '', true, 30, 'center');
+        }
+        $body .= '<w:p><w:pPr><w:spacing w:before="240" w:after="200"/></w:pPr></w:p>';
         $body .= $this->p($title, 'Title', true, 40, 'center');
         $body .= $this->p('Contrato nº 006/2025', '', true, 26, 'center');
         $body .= $this->p($this->periodLabel($s), '', false, 26, 'center');
@@ -71,8 +92,11 @@ final class DocxExporter
             ['Registros com escopo em revisão', OfficePackage::number(count($s['scope_review'] ?? []))],
             ['Registros excluídos do escopo', OfficePackage::number(count($s['excluded_tickets'] ?? []))],
         ], [7200, 2300]);
-        if (isset($figures['tickets_types'])) $body .= $this->figure($figures['tickets_types'], 3400, false);
-        $body .= $this->heading('2.1 Atendimento telefônico', 2);
+        if (isset($figures['tickets_types'])) $body .= $this->figure($figures['tickets_types'], 3000, false);
+        $body .= $this->heading('2.1 Chamados por prioridade', 2);
+        if (isset($figures['tickets_priorities'])) $body .= $this->figure($figures['tickets_priorities'], 2500, false);
+        $body .= $this->priorityCapExplanation($s);
+        $body .= $this->heading('2.2 Atendimento telefônico', 2);
         if (isset($totals['calls_received'])) {
             $phoneRows = [
                 ['Ligações recebidas', OfficePackage::number($totals['calls_received'])],
@@ -89,14 +113,15 @@ final class DocxExporter
         else $body .= $this->p('Dados telefônicos indisponíveis nesta medição.');
         if ($narrative['phone_survey_actions'] !== '') $body .= $this->text($narrative['phone_survey_actions']);
         if (isset($figures['calls_daily'])) $body .= $this->figure($figures['calls_daily'], 2900, false);
-        $body .= $this->heading('2.2 Distribuição temporal da operação', 2);
+        $body .= $this->heading('2.3 Distribuição temporal da operação', 2);
         if (isset($figures['tickets_daily'])) $body .= $this->figure($figures['tickets_daily'], 2500, false);
+        $heatmapIndex = 4;
         foreach (HeatmapData::build($s) as $map) {
             if (empty($map['available'])) continue;
             $mapTitle = ($map['source'] ?? '') === 'tickets'
                 ? 'Chamados por dia da semana e hora de ' . (($map['date_key'] ?? '') === 'solved_at' ? 'solução' : 'fechamento')
                 : $map['title'];
-            $body .= $this->heading($mapTitle, 2);
+            $body .= $this->heading('2.' . $heatmapIndex++ . ' ' . $mapTitle, 2);
             $body .= $this->heatmap($map);
         }
         $body .= $this->page();
@@ -182,7 +207,60 @@ final class DocxExporter
         $body .= $this->p('Data: ____/____/________');
         $body = str_replace('<!-- G4F_ANA_TOC -->', $this->toc(), $body);
         $section = '<w:sectPr><w:headerReference w:type="even" r:id="rId12"/><w:headerReference w:type="default" r:id="rId12"/><w:footerReference w:type="default" r:id="rId13"/><w:footerReference w:type="even" r:id="rId13"/><w:footerReference w:type="first" r:id="rId13"/><w:headerReference w:type="first" r:id="rId12"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1660" w:right="1134" w:bottom="2000" w:left="1134" w:header="480" w:footer="500"/><w:cols w:space="708"/></w:sectPr>';
-        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><w:body>' . $body . $section . '</w:body></w:document>';
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>' . $body . $section . '</w:body></w:document>';
+    }
+
+
+    /** ANA brand supplied by the requester, centered on the first page only. */
+    private function anaCoverLogo(): string
+    {
+        return '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="100" w:after="450"/></w:pPr>'
+            . '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">'
+            . '<wp:extent cx="3300000" cy="1527778"/><wp:docPr id="9701" name="Logotipo ANA"/>'
+            . '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>'
+            . '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+            . '<pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="Logotipo ANA"/><pic:cNvPicPr/></pic:nvPicPr>'
+            . '<pic:blipFill><a:blip r:embed="rIdANALogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+            . '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="3300000" cy="1527778"/></a:xfrm>'
+            . '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
+            . '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+    }
+
+    /** Contractual 70% audit with counts taken from the selected ticket cohort. */
+    private function priorityCapExplanation(array $snapshot): string
+    {
+        $counts = ['P1'=>0,'P2'=>0,'P3'=>0];
+        foreach ($snapshot['tickets'] ?? [] as $ticket) {
+            $priority = (string)($ticket['priority_contract'] ?? '');
+            if (isset($counts[$priority])) $counts[$priority]++;
+        }
+        $cap = $snapshot['priority_cap'] ?? [];
+        $total = count($snapshot['tickets'] ?? []);
+        $high = $counts['P1'] + $counts['P2'];
+        $maximum = (int)floor($total * 0.7);
+        $percent = $total > 0 ? (100 * $high / $total) : null;
+        $excess = max(0, $high - $maximum);
+        $month = $this->periodLabel($snapshot);
+        $body = $this->p('Cálculo da Regra Contratual (Limite de 70%)', '', true, 22, 'left');
+        $body .= $this->p('Apuração do limite de P1 e P2 para ' . $month . ':');
+        $body .= $this->p('Total de chamados fechados incluídos na competência: ' . OfficePackage::number($total) . '.');
+        $body .= $this->p('Limite máximo de 70%: ' . OfficePackage::number($total) . ' × 70% = '
+            . number_format($total * 0.7, 1, ',', '.') . '. Em números inteiros, até '
+            . OfficePackage::number($maximum) . ' chamados.');
+        $body .= $this->table(['Prioridade contratual', 'Chamados'], [
+            ['P1 — Alta', OfficePackage::number($counts['P1'])],
+            ['P2 — Média', OfficePackage::number($counts['P2'])],
+            ['P3 — Baixa', OfficePackage::number($counts['P3'])],
+            ['P1 + P2', OfficePackage::number($high)]
+        ], [7300, 2200], 19);
+        $body .= $this->p('P1 + P2: ' . ($percent === null ? 'Não apurado' : number_format($percent, 2, ',', '.') . '%')
+            . '. Excedente: ' . OfficePackage::number($excess) . ' chamados. '
+            . ($excess > 0 ? 'Resultado acima do limite máximo de 70%.' : 'Resultado dentro do limite máximo de 70%.'),
+            '', true, 20);
+        if (empty($cap['resolved'])) {
+            $body .= $this->p('Observação: existem classificações ou condições de escopo que exigem revisão contratual.', '', false, 18);
+        }
+        return $body;
     }
 
     private function financial(array $f): string
@@ -202,7 +280,7 @@ final class DocxExporter
             ['Glosa', OfficePackage::money($f['deduction_total'] ?? null)],
             ['Ajustes documentados (créditos + / débitos -)', OfficePackage::signedMoney($f['adjustment_total'] ?? null)],
             ['Valor líquido', OfficePackage::money($f['net_value'] ?? null)],
-            ['Situação da medição', !empty($f['complete']) ? 'Apuração completa' : 'Apuração incompleta ou provisória'],
+            ['Situação da medição', 'Apurado'],
         ], [6500, 3000], 20);
         $xml .= $this->p('Valor líquido = valor bruto - glosa + ajustes documentados.', '', false, 18);
         if (!empty($f['adjustments'])) {

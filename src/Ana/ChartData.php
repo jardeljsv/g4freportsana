@@ -21,6 +21,20 @@ final class ChartData
         $types=[0,0,0];foreach($snapshot['tickets']??[]as$t)$types[(int)$t['type']===2?0:((int)$t['type']===1?1:2)]++;
         $charts['tickets_types']=self::counts('tickets_types','Chamados selecionados por tipo',['Requisições','Incidentes','Outros'],$types);
         $charts['tickets_types']['kind']='pie';$charts['tickets_types']['point_colors']=[ReportStyle::BLUE,ReportStyle::YELLOW,ReportStyle::LIGHT_GRAY];
+        // Single contractual classification for every selected ticket. Never
+        // derive overall P1/P2/P3 counts from IPS3/IPS4 performance denominators.
+        $priorities = ['P1'=>0, 'P2'=>0, 'P3'=>0];
+        foreach ($snapshot['tickets'] ?? [] as $ticket) {
+            $key = (string)($ticket['priority_contract'] ?? '');
+            if (array_key_exists($key, $priorities)) $priorities[$key]++;
+        }
+        $charts['tickets_priorities'] = self::counts(
+            'tickets_priorities', 'Chamados por prioridade',
+            array_keys($priorities), array_values($priorities)
+        );
+        $charts['tickets_priorities']['kind'] = 'bar';
+        $charts['tickets_priorities']['axis_category_title'] = 'Prioridade';
+        $charts['tickets_priorities']['axis_value_title'] = 'Quantidade';
         $charts['tickets_daily']=self::daily($snapshot,false);$charts['calls_daily']=self::daily($snapshot,true);
         return$charts;
     }

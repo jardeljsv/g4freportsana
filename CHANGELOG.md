@@ -1,3 +1,13 @@
+## 2.0.9 — 2026-12-02
+
+- Capa Word com logo ANA centralizado, extraído da imagem de referência fornecida, preservando o papel timbrado G4F.
+- Gráfico horizontal nativo e editável de chamados por prioridade contratual P1/P2/P3.
+- Demonstrativo contratual do teto de 70% com limites, percentuais e excedente a partir dos chamados incluídos na competência.
+- Reorganiza o capítulo 2 com prioridades em 2.1, telefonia em 2.2, distribuição temporal em 2.3 e mapas com numeração.
+- Substitui a expressão financeira "Apuração incompleta ou provisória" por "Apurado" no Word, sem alterar cálculos ou evidências financeiras pendentes.
+- IPS7, IPS8 e IPS9 exibem "Apurado" somente com evidências válidas e resultado confirmado; IPS9 completamente cumprido é apresentado como 100%. Sem dados, continuam pendentes e jamais recebem 100% fictício.
+- Preserva configuração, conexões, API, regras de prioridade e filtragem das ligações até 4 segundos.
+
 ## 2.0.8 — 2026-11-24
 
 - Acrescenta na segunda página do Word um sumário automático nativo (campo TOC) com dois níveis e pontilhado.

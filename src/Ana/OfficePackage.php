@@ -81,6 +81,14 @@ final class OfficePackage
 
     public static function status(array $metric): string
     {
+        // IPS7/8/9 may be marked as assessed only when their source evidence
+        // has produced a confirmed result; missing evidence remains pending.
+        if (in_array((string)($metric['id'] ?? ''), ['IPS7','IPS8','IPS9'], true)
+            && ($metric['status'] ?? '') === 'met'
+            && !empty($metric['evidence_complete'])
+            && $metric['value'] !== null) {
+            return 'Apurado';
+        }
         return ['met' => 'Meta atingida', 'unmet' => 'Meta não atingida', 'pending' => 'Pendente de informação', 'not_applicable' => 'Não aplicável', 'provisional' => 'Apurado', 'no_occurrences' => 'Sem ocorrências'][$metric['status'] ?? 'pending'] ?? 'Pendente de informação';
     }
 
@@ -92,6 +100,8 @@ final class OfficePackage
             return ($metric['value_kind'] ?? '') === 'priority_percent_ratios' ? 'Por prioridade' : ($key === 'value' ? self::status($metric) : 'Conforme escopo');
         }
         if (($metric['unit'] ?? '') === 'score' || ($metric['value_kind'] ?? '') === 'mean_score') return number_format((float)$value, 2, ',', '.') . ' / 5';
+        if (($metric['id'] ?? '') === 'IPS9' && ($metric['status'] ?? '') === 'met'
+            && !empty($metric['evidence_complete']) && (float)$value === 1.0) return '100,00%';
         if (($metric['unit'] ?? '') === 'compliance' || ($metric['value_kind'] ?? '') === 'compliance') return $value ? 'Atendido' : 'Não atendido';
         return self::percent($value);
     }

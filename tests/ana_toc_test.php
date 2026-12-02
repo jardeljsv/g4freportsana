@@ -23,10 +23,19 @@ function checkTOC(bool $condition, string $reason): void {
 }
 checkTOC(str_contains($doc, 'TOC \o "1-2" \h \z \u'), 'Missing native TOC field');
 checkTOC(str_contains($settings, '<w:updateFields w:val="true"/>'), 'Missing automatic update flag');
-checkTOC(substr_count($doc, '<w:bookmarkStart') === 21, 'Wrong bookmark count');
-checkTOC(substr_count($doc, ' PAGEREF G4F_ANA_TOC_') === 21, 'Missing page references');
+checkTOC(substr_count($doc, '<w:bookmarkStart') === 22, 'Wrong bookmark count');
+checkTOC(substr_count($doc, ' PAGEREF G4F_ANA_TOC_') === 22, 'Missing page references');
 checkTOC(substr_count($doc, '<w:pageBreakBefore') >= 3, 'Cover, TOC and IPS sections not separated');
 checkTOC(strpos($doc, 'SUMÁRIO') < strpos($doc, '1 Apresentação e composição financeira'), 'TOC not before chapter 1');
 checkTOC(str_contains($doc, '<w:tab w:val="right" w:leader="dot"'), 'Missing dotted tab leaders');
 checkTOC(str_contains($parts['word/styles.xml'], 'w:styleId="TOC2"'), 'Missing level 2 TOC style');
+checkTOC(isset($parts['word/media/ana_logo.jpg']), 'ANA cover logo absent from exported document');
+checkTOC(str_contains($doc, 'rIdANALogo'), 'ANA brand image relationship not referenced');
+checkTOC(str_contains($doc, 'Chamados por prioridade'), 'Contractual priority section missing');
+checkTOC(str_contains($doc, 'Cálculo da Regra Contratual (Limite de 70%)'), '70% cap narrative absent');
+checkTOC(str_contains($doc, '2.2 Atendimento telefônico'), 'Phone section not renumbered');
+checkTOC(!str_contains($doc, 'Apuração incompleta ou provisória'), 'Old financial wording remains');
+checkTOC(OfficePackage::status(['id'=>'IPS7','status'=>'pending','value'=>null])==='Pendente de informação', 'Cannot invent IPS7 100%');
+checkTOC(OfficePackage::status(['id'=>'IPS7','status'=>'met','value'=>100,'evidence_complete'=>true])==='Apurado', 'Confirmed IPS7 must display Apurado');
+checkTOC(OfficePackage::metricValue(['id'=>'IPS9','status'=>'met','value'=>1,'evidence_complete'=>true,'unit'=>'compliance'])==='100,00%', 'Documented IPS9 compliance must display 100%');
 echo "OK: TOC on page 2, real chapters, bookmarks, page references, update fields\n";
