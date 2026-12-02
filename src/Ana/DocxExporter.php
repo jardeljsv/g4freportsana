@@ -81,7 +81,7 @@ final class DocxExporter
         $body .= '<!-- G4F_ANA_TOC -->';
         $body .= $this->page();
         $body .= $this->heading('1 Apresentação e composição financeira');
-        $body .= $this->p('Relatório dos serviços de TIC, dos indicadores de prestação de serviços e da medição financeira do Contrato nº 006/2025, referente a ' . $this->periodLabel($s) . '.');
+        $body .= $this->narrativeParagraphs(AnaNarrative::introduction($s));
         $body .= $this->financial($s['financial'] ?? []);
         $body .= $this->heading('2 Síntese operacional');
         if ($narrative['executive_summary'] !== '') $body .= $this->text($narrative['executive_summary']);
@@ -93,7 +93,13 @@ final class DocxExporter
             ['Registros excluídos do escopo', OfficePackage::number(count($s['excluded_tickets'] ?? []))],
         ], [7200, 2300]);
         if (isset($figures['tickets_types'])) $body .= $this->figure($figures['tickets_types'], 3000, false);
-        $body .= $this->heading('2.1 Chamados por prioridade', 2);
+        $body .= $this->heading('2.1 Resumo de chamados', 2);
+        $body .= $this->narrativeParagraphs(AnaNarrative::summary($s));
+        $body .= $this->table(['Resumo de chamados', 'Quantidade'], [
+            ['Quantidade total de chamados', OfficePackage::number(count($s['tickets'] ?? []))],
+            ['Quantidade de requisições', OfficePackage::number($totals['requests'] ?? 0)],
+            ['Quantidade de incidentes', OfficePackage::number($totals['incidents'] ?? 0)],
+        ], [7200, 2300], 19);
         if (isset($figures['tickets_priorities'])) $body .= $this->figure($figures['tickets_priorities'], 2500, false);
         $body .= $this->priorityCapExplanation($s);
         $body .= $this->heading('2.2 Atendimento telefônico', 2);
@@ -111,7 +117,6 @@ final class DocxExporter
             $body .= $this->table(['Medição', 'Resultado'], $phoneRows, [7200, 2300]);
         }
         else $body .= $this->p('Dados telefônicos indisponíveis nesta medição.');
-        if ($narrative['phone_survey_actions'] !== '') $body .= $this->text($narrative['phone_survey_actions']);
         if (isset($figures['calls_daily'])) $body .= $this->figure($figures['calls_daily'], 2900, false);
         $body .= $this->heading('2.3 Distribuição temporal da operação', 2);
         if (isset($figures['tickets_daily'])) $body .= $this->figure($figures['tickets_daily'], 2500, false);
@@ -160,50 +165,29 @@ final class DocxExporter
             }
             if (!empty($figures[$m['id']]['available'])) $body .= $this->keepWithNext($block) . $this->figure($figures[$m['id']], 2800, false);
             else $body .= $block;
+            $body .= $this->narrativeParagraphs(AnaNarrative::metric($m, $s));
+            if (($m['id'] ?? '') === 'IPS5') $body .= $this->reopeningDetails($s);
+            if (($m['id'] ?? '') === 'IPS2' && $narrative['actions'] !== '') {
+                $body .= $this->text($narrative['actions']);
+            }
+            if (($m['id'] ?? '') === 'IPS6' && $narrative['phone_survey_actions'] !== '') {
+                $body .= $this->text($narrative['phone_survey_actions']);
+            }
+            if (($m['id'] ?? '') === 'IPS10' && $narrative['siem_notes'] !== '') {
+                $body .= $this->text($narrative['siem_notes']);
+            }
         }
-        $body .= $this->heading('4 Continuidade e disponibilidade dos serviços');
-        $services = $s['external_evidence']['services'] ?? $input['external_evidence']['services'] ?? [];
-        if ($services) {
-            $rows = [];
-            foreach ($services as $service) $rows[] = [(string)($service['metric_id'] ?? ''), (string)($service['service'] ?? ''), OfficePackage::duration($service['window_seconds'] ?? null), OfficePackage::duration($service['downtime_seconds'] ?? null), (string)($service['evidence_reference'] ?? '')];
-            $body .= $this->table(['IPS', 'Serviço', 'Janela', 'Indisponibilidade', 'Evidência'], $rows, [800, 2600, 1500, 1800, 2800], 18);
-        }
-        $topicNumber = 0;
-        $missingTopics = [];
-        foreach (['availability_notes' => 'Disponibilidade e continuidade', 'siem_notes' => 'Operação do SIEM', 'rdm_notes' => 'Requisições de mudança', 'vip_notes' => 'Atendimento a usuários VIP', 'trs_notes' => 'Termos de recebimento e sanções', 'improvement_notes' => 'Melhoria contínua'] as $key => $label) {
-            $content = $narrative[$key];
-            if ($content === '') { $missingTopics[] = [$label, 'Não informado']; continue; }
-            $body .= $this->heading('4.' . (++$topicNumber) . ' ' . $label, 2);
-            $body .= $this->text($content);
-        }
-        if ($missingTopics) $body .= $this->table(['Tópico', 'Registro complementar'], $missingTopics, [6500, 3000], 18);
-        $body .= $this->heading('5 Reaberturas');
-        $reopened = [];
-        foreach ($s['reopening_events'] ?? [] as $event) {
-            $id = $event['ticket_id'] ?? $event['tickets_id'] ?? $event['id'] ?? '';
-            $reopened[(string)$id] = ($reopened[(string)$id] ?? 0) + 1;
-        }
-        if ($reopened) {
-            $body .= $this->p('Chamados com reabertura registrada: ' . count($reopened) . '. Eventos registrados: ' . array_sum($reopened) . '.');
-            $rows = [];
-            foreach ($reopened as $id => $count) $rows[] = [$id, (string)$count];
-            $body .= $this->table(['Chamado reaberto', 'Eventos registrados'], $rows, [6000, 3500], 18, [], 'left', count($rows) <= 12);
-        } else $body .= $this->p('Nenhum evento de reabertura identificado na base extraída.');
-        foreach ($s['metrics'] ?? [] as $metric) if (($metric['id'] ?? '') === 'IPS5' && !empty($metric['unresolved_ids'])) {
-            $ids = $metric['unresolved_ids'];
-            $body .= $this->p('Registros fora da base avaliada do IPS5: ' . count($ids) . (count($ids) <= 20 ? ' (chamados ' . implode(', ', $ids) . ')' : '') . '.', '', false, 18);
-        }
-        $sectionNumber = 6;
-        if ($narrative['actions'] !== '') {
-            $body .= $this->heading($sectionNumber++ . ' Ações gerenciais');
-            $body .= $this->text($narrative['actions']);
-        }
-        $body .= $this->heading($sectionNumber++ . ' Critérios da medição');
-        $body .= $this->table(['Parâmetro', 'Critério'], $this->methodology($s), [3200, 6300], 18);
-        $body .= $this->text($narrative['notes']);
-        $body .= $this->heading($sectionNumber . ' Aprovação');
-        $body .= $this->keepWithNext($this->p('Responsável pela elaboração: ____________________________________'));
-        $body .= $this->keepWithNext($this->p('Responsável pela validação: _____________________________________'));
+        $body .= $this->heading('4 Requisições de Mudança');
+        $body .= $this->narrativeParagraphs(AnaNarrative::changeRequests($s, $narrative['rdm_notes']));
+        $body .= $this->heading('5 Penalidades por Termos de Serviço');
+        $body .= $this->narrativeParagraphs(AnaNarrative::penalties($s, $narrative['trs_notes']));
+        if ($narrative['vip_notes'] !== '') $body .= $this->text($narrative['vip_notes']);
+        $body .= $this->heading('6 Proposta de melhoria contínua');
+        $body .= $this->narrativeParagraphs(AnaNarrative::improvements($s, $narrative['improvement_notes']));
+        $body .= $this->heading('7 Aprovação');
+        $body .= $this->narrativeParagraphs(AnaNarrative::approval($s));
+        $body .= $this->keepWithNext($this->p('G4F SOLUÇÕES CORPORATIVAS Ltda. — Preposto: ____________________________________'));
+        $body .= $this->keepWithNext($this->p('Fiscalização ANA: __________________________________________________________'));
         $body .= $this->p('Data: ____/____/________');
         $body = str_replace('<!-- G4F_ANA_TOC -->', $this->toc(), $body);
         $section = '<w:sectPr><w:headerReference w:type="even" r:id="rId12"/><w:headerReference w:type="default" r:id="rId12"/><w:footerReference w:type="default" r:id="rId13"/><w:footerReference w:type="even" r:id="rId13"/><w:footerReference w:type="first" r:id="rId13"/><w:headerReference w:type="first" r:id="rId12"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1660" w:right="1134" w:bottom="2000" w:left="1134" w:header="480" w:footer="500"/><w:cols w:space="708"/></w:sectPr>';
@@ -261,6 +245,41 @@ final class DocxExporter
             $body .= $this->p('Observação: existem classificações ou condições de escopo que exigem revisão contratual.', '', false, 18);
         }
         return $body;
+    }
+
+    /** Paragraphs in the contractual wording of the delivered ANA report. */
+    private function narrativeParagraphs(array $paragraphs): string
+    {
+        $xml = '';
+        foreach ($paragraphs as $paragraph) {
+            if (trim((string)$paragraph) !== '') $xml .= $this->p((string)$paragraph);
+        }
+        return $xml;
+    }
+
+    /** Reopenings belong to IPS5 rather than replacing a contractual chapter. */
+    private function reopeningDetails(array $s): string
+    {
+        $reopened = [];
+        foreach ($s['reopening_events'] ?? [] as $event) {
+            $id = (string)($event['ticket_id'] ?? $event['tickets_id'] ?? $event['id'] ?? '');
+            if ($id !== '') $reopened[$id] = ($reopened[$id] ?? 0) + 1;
+        }
+        $xml = $this->p('Chamados com reabertura registrada: ' . count($reopened)
+            . '. Eventos registrados: ' . array_sum($reopened) . '.', '', false, 18);
+        if ($reopened) {
+            $rows = [];
+            foreach ($reopened as $id => $count) $rows[] = [$id, (string)$count];
+            $xml .= $this->table(['Chamado reaberto', 'Eventos registrados'],
+                $rows, [6000, 3500], 18, [], 'left', count($rows) <= 12);
+        }
+        foreach ($s['metrics'] ?? [] as $m) {
+            if (($m['id'] ?? '') !== 'IPS5' || empty($m['unresolved_ids'])) continue;
+            $ids = $m['unresolved_ids'];
+            $xml .= $this->p('Registros fora da base avaliada do IPS5: ' . count($ids)
+                . (count($ids) <= 20 ? ' (chamados ' . implode(', ', $ids) . ')' : '') . '.', '', false, 18);
+        }
+        return $xml;
     }
 
     private function financial(array $f): string
