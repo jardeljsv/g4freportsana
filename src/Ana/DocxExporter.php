@@ -54,7 +54,7 @@ final class DocxExporter
         $files['word/footer1.xml'] = $this->letterheadPart(true);
         $files['word/_rels/footer1.xml.rels'] = '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image2.png"/></Relationships>';
         $files['docProps/core.xml'] = '<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Relatório mensal ANA</dc:title><dc:creator>G4F</dc:creator><dc:description>' . OfficePackage::xml(($snapshot['period']['month'] ?? '') . ' | ' . ($snapshot['rules_version'] ?? '')) . '</dc:description></cp:coreProperties>';
-        return TocPaginator::populate(OfficePackage::write($files));
+        return OfficePackage::write($files);
     }
 
     private function document(array $s): string
@@ -430,12 +430,15 @@ final class DocxExporter
                 . '</w:pPr><w:hyperlink w:anchor="' . $bookmark . '" w:history="1">'
                 . '<w:r><w:t xml:space="preserve">' . OfficePackage::xml($entry['title']) . '</w:t></w:r>'
                 . '</w:hyperlink><w:r><w:tab/></w:r>'
-                . '<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
+                . '<w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r>'
                 . '<w:r><w:instrText xml:space="preserve"> PAGEREF ' . $bookmark . ' \h </w:instrText></w:r>'
                 . '<w:r><w:fldChar w:fldCharType="separate"/></w:r>'
                 . '<w:r><w:t>—</w:t></w:r>'
                 . '<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>';
         }
+        $xml .= '<w:p><w:pPr><w:spacing w:before="200" w:after="0"/></w:pPr>'
+            . '<w:r><w:rPr><w:i/><w:color w:val="666666"/><w:sz w:val="17"/></w:rPr>'
+            . '<w:t>Ao abrir no Microsoft Word, autorize a atualização dos campos para exibir a numeração das páginas.</w:t></w:r></w:p>';
         return $xml . '<w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>';
     }
 
