@@ -1,3 +1,10 @@
+## 2.0.11 — 2026-12-02
+
+- Mantém sumário nativo Word (TOC e PAGEREF), com atualização solicitada na abertura.
+- Remove o cálculo de páginas baseado em LibreOffice/UNO: nenhuma dependência extra no pod IBM/OpenShift.
+- Marca os campos de número de página como pendentes de atualização e inclui uma instrução no próprio sumário.
+- Preserva capa ANA, gráficos, regra de 70%, demais exportações e configurações existentes.
+
 ## 2.0.10 — 2026-12-02
 
 - Preenche os números de página do sumário do Word na exportação quando LibreOffice, python3-uno e proc_open estiverem disponíveis no servidor.
