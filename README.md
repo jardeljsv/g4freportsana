@@ -1,4 +1,4 @@
-# Relatórios G4F ANA 2.0.10
+# Relatórios G4F ANA 2.0.11
 
 Fork independente do G4F Reports 1.8.19 para o Contrato ANA 006/2025, compatível com GLPI 11 e 12, com revisão direcionada ao GLPI 12.0.1. O diretório, as classes, as configurações e os rascunhos são próprios do plugin `g4freportsana`. A instalação original `g4freports` permanece independente.
 
@@ -6,17 +6,15 @@ Fork independente do G4F Reports 1.8.19 para o Contrato ANA 006/2025, compatíve
 
 A capa dos documentos Word agora utiliza a marca ANA da referência fornecida, exibe gráfico geral P1/P2/P3 e demonstra o limite contratual de 70%. IPS7/8/9 não recebem aprovação nem 100% automaticamente; requerem dados externos e evidências documentadas conforme as regras existentes. A apresentação de "Apurado" não substitui aprovações financeiras e nem altera estados internos de auditoria.
 
-## Sumário do Word com paginação automática — v2.0.10
+## Sumário nativo do Word — v2.0.11
 
-O DOCX pode sair com os números de página preenchidos, sem Ctrl+A/F9, se o servidor
-possuir LibreOffice Writer, `python3-uno` e PHP `proc_open` habilitado. Instale
-em Debian/Ubuntu: `apt-get install libreoffice-writer python3-uno`.
-O executável Python usado é `/usr/bin/python3`. A rotina cria arquivos
-temporários privados, abre apenas uma cópia local do DOCX e atualiza o sumário
-em memória, preservando as demais partes e os gráficos do arquivo original.
-Na ausência dessas dependências, o relatório continua exportando com sumário
-editável, mas os números terão de ser atualizados no Word. Consulte o log PHP
-em caso de falha do preenchimento.
+O documento contém campos nativos TOC e PAGEREF, com atualização de campos
+solicitada ao abrir no Microsoft Word. Não exige LibreOffice, python3-uno ou
+proc_open no contêiner GLPI. Ao abrir, autorize a atualização de campos;
+caso o editor não solicite, clique no sumário e escolha "Atualizar Sumário"
+ou use Ctrl+A, F9. O DOCX não promete numeração pré-calculada no servidor:
+o Word determina a paginação final e atualiza as referências de página.
+Os títulos e o sumário permanecem editáveis.
 
 ## Atualização para 2.0.6
 
