@@ -10,7 +10,7 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath((string)$_SERVER['SCRIPT_FILE
 
 
 if (!defined('PLUGIN_G4FREPORTSANA_VERSION')) {
-    define('PLUGIN_G4FREPORTSANA_VERSION', '2.0.10');
+    define('PLUGIN_G4FREPORTSANA_VERSION', '2.0.11');
 }
 if (!defined('PLUGIN_G4FREPORTSANA_MIN_GLPI')) {
     define('PLUGIN_G4FREPORTSANA_MIN_GLPI', '11.0.0');
