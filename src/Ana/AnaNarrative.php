@@ -15,11 +15,11 @@ final class AnaNarrative
         $month = (string)($s['period']['month'] ?? '');
         $names = [1 => 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
             'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-        if (preg_match('/^(\\d{4})-(0[1-9]|1[0-2])$/D', $month, $parts)) {
+        if (preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/D', $month, $parts)) {
             return $names[(int)$parts[2]] . ' de ' . $parts[1];
         }
         $label = trim((string)($s['period']['label'] ?? ''));
-        if (preg_match('/^(\\d{4})-(0[1-9]|1[0-2])$/D', $label, $parts)) {
+        if (preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/D', $label, $parts)) {
             return $names[(int)$parts[2]] . ' de ' . $parts[1];
         }
         return $label !== '' ? $label : ($month !== '' ? $month : 'competência selecionada');
