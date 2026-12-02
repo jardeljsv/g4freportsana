@@ -1,3 +1,9 @@
+## 2.0.13 — 2026-12-02
+
+- Corrige a apresentação textual da competência: "2026-11" passa a ser "novembro de 2026" nos parágrafos gerados pelo Word.
+- Utiliza o código de competência do relatório para formatar o nome do mês em português; aceita também apenas o label "YYYY-MM".
+- Não altera critérios, datas ou cálculos da extração, conexões nem API do GLPI.
+
 ## 2.0.12 — 2026-12-02
 
 - Restaura os textos descritivos do relatório mensal da ANA a partir do PDF de outubro/2026 fornecido como referência: introdução contratual, resumo operacional e análise de IPS1 a IPS10.
