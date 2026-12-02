@@ -16,6 +16,14 @@ $s = [
 ];
 $intro = implode("\n", AnaNarrative::introduction($s));
 verifyNarrative(str_contains($intro,'novembro de 2026'), 'Month not updated');
+$raw = $s;
+$raw['period']['label'] = '2026-11';
+$rawIntro = implode("\n", AnaNarrative::introduction($raw));
+verifyNarrative(str_contains($rawIntro, 'novembro de 2026'), 'Raw YYYY-MM not formatted');
+verifyNarrative(!str_contains($rawIntro, 'mês de 2026-11'), 'Raw YYYY-MM leaked');
+unset($raw['period']['month']);
+verifyNarrative(str_contains(implode("\n", AnaNarrative::introduction($raw)), 'novembro de 2026'), 'Label-only YYYY-MM not formatted');
+
 verifyNarrative(!str_contains($intro,'outubro de 2026'), 'Historical month leaked');
 verifyNarrative(str_contains($intro,'05/ANA/2025'), 'Contract source text missing');
 $summary = implode("\n", AnaNarrative::summary($s));
