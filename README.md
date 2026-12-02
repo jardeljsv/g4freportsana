@@ -1,4 +1,4 @@
-# Relatórios G4F ANA 2.0.12
+# Relatórios G4F ANA 2.0.13
 
 Fork independente do G4F Reports 1.8.19 para o Contrato ANA 006/2025, compatível com GLPI 11 e 12, com revisão direcionada ao GLPI 12.0.1. O diretório, as classes, as configurações e os rascunhos são próprios do plugin `g4freportsana`. A instalação original `g4freports` permanece independente.
 
