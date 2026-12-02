@@ -1,3 +1,12 @@
+## 2.0.12 — 2026-12-02
+
+- Restaura os textos descritivos do relatório mensal da ANA a partir do PDF de outubro/2026 fornecido como referência: introdução contratual, resumo operacional e análise de IPS1 a IPS10.
+- Atualiza dinamicamente competência, quantidades, percentuais, metas e conclusões com base na extração; evita repetir resultados ou justificativas históricas de outubro.
+- Reorganiza os capítulos conforme o modelo entregue: 2.1 Resumo de chamados, 4 Requisições de Mudança, 5 Penalidades por Termos de Serviço, 6 Proposta de melhoria contínua e 7 Aprovação.
+- Move o detalhamento das reaberturas para o bloco IPS5; mantém gráfico geral P1/P2/P3, regra dos 70%, telefonia, marca ANA e sumário automático do Word.
+- Justificativas operacionais específicas e afirmações sem evidência (como ausência de RDMs ou 100% de disponibilidade) não são inventadas. Os campos de narrativa/evidência informados no relatório continuam sendo utilizados.
+- Sem alterações de banco, senhas, API ou credenciais existentes.
+
 ## 2.0.11 — 2026-12-02
 
 - Mantém sumário nativo Word (TOC e PAGEREF), com atualização solicitada na abertura.
